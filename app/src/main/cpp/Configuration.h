@@ -107,6 +107,10 @@ typedef struct
     char* dsiNandPath;
     char* internalFilesDir;
     std::string wfcSettingsPath;
+    bool pocketWalkerEnabled = false;
+    int pocketWalkerPort = 8081;
+    bool wiiDsEnabled = false;
+    std::string wiiDsPeerIPv4;
     float fastForwardSpeedMultiplier;
     float frameLimitSpeedMultiplier;
 

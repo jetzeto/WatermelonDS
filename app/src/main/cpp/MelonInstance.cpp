@@ -35,6 +35,8 @@
 #include "MelonInstance.h"
 #include "ndz/NdzRomLoader.h"
 #include "NDS.h"
+#include "net/WiiDSBridge.h"
+#include "net/PocketWalker.h"
 #include "NDSCart.h"
 #include "VulkanContext.h"
 #include "net/Net_Slirp.h"
@@ -1550,7 +1552,7 @@ MelonInstance::MelonInstance(int instanceId, std::shared_ptr<EmulatorConfigurati
     lastCompletedVulkanScale(1),
     screenshotRenderer(std::move(screenshotRenderer)),
     consoleType(consoleType),
-    rewindManager(configuration->rewindEnabled && !Multiplayer::Active(), configuration->rewindLengthSeconds, configuration->rewindCaptureSpacingSeconds, kRewindBufferSize, kRewindScreenshotSize),
+    rewindManager(configuration->rewindEnabled && !Multiplayer::Active() && !configuration->wiiDsEnabled && !configuration->pocketWalkerEnabled, configuration->rewindLengthSeconds, configuration->rewindCaptureSpacingSeconds, kRewindBufferSize, kRewindScreenshotSize),
     vulkanRuntimeConfigLogged(false),
     vulkanRuntimeFailureHandled(false),
     vulkanPrepareFailureCount(0),
@@ -1573,6 +1575,14 @@ MelonInstance::MelonInstance(int instanceId, std::shared_ptr<EmulatorConfigurati
     {
         nds = new NDS(std::move(*args), this);
     }
+
+    if (!melonDS::PocketWalker::Configure(this, configuration->pocketWalkerEnabled, configuration->pocketWalkerPort))
+        melonDS::Platform::Log(melonDS::Platform::LogLevel::Error,
+                              "PocketWalker TCP listener could not open port %d\n", configuration->pocketWalkerPort);
+
+    // Configure before Reset invokes the native wireless lifecycle hooks.
+    melonDS::WiiDSBridge::ConfigureLAN(this, configuration->wiiDsEnabled, false,
+                                     configuration->wiiDsPeerIPv4.c_str());
 
     if (configuration->userInternalFirmwareAndBios)
     {
@@ -1613,6 +1623,8 @@ MelonInstance::~MelonInstance()
     vulkanOutput = nullptr;
     net->UnregisterInstance(instanceId);
     delete nds;
+    melonDS::WiiDSBridge::Release(this);
+    melonDS::PocketWalker::Release(this);
     Multiplayer::GameStopped(this);
 }
 
@@ -7245,7 +7257,7 @@ void MelonInstance::updateConfiguration(std::shared_ptr<EmulatorConfiguration> n
         nds->SPU.SetDegrade10Bit(static_cast<AudioBitDepth>(newConfiguration->audioSettings.audioBitrate));
     }
 
-    rewindManager.UpdateRewindSettings(newConfiguration->rewindEnabled && !Multiplayer::Active(), newConfiguration->rewindLengthSeconds, newConfiguration->rewindCaptureSpacingSeconds);
+    rewindManager.UpdateRewindSettings(newConfiguration->rewindEnabled && !Multiplayer::Active() && !melonDS::WiiDSBridge::IsEnabled(this) && !melonDS::PocketWalker::IsEnabled(this), newConfiguration->rewindLengthSeconds, newConfiguration->rewindCaptureSpacingSeconds);
 
     const bool rtcOffsetChanged = currentConfiguration->rtcOffsetMinutes != newConfiguration->rtcOffsetMinutes;
     currentConfiguration = newConfiguration;

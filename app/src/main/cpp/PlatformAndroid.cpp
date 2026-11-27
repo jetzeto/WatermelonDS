@@ -37,6 +37,8 @@
 #include "MelonInstance.h"
 #include "MelonLog.h"
 #include "net/MPInterface.h"
+#include "net/WiiDSBridge.h"
+#include "net/PocketWalker.h"
 #include "MultiplayerSession.h"
 #include "EmulationThreadCpuPolicy.h"
 #include "ThreadLifecycleScope.h"
@@ -47,6 +49,10 @@ namespace melonDS
 {
 namespace Platform
 {
+    u8 IRSendPacket(char* data, int length, void* userdata) { return PocketWalker::Send(userdata, data, length); }
+    u8 IRReceivePacket(char* data, int length, void* userdata) { return PocketWalker::Receive(userdata, data, length); }
+    void IRClose(void* userdata) { PocketWalker::Reset(userdata); }
+
     typedef struct
     {
         int val;
@@ -518,56 +524,67 @@ namespace Platform
 
     void MP_Begin(void* userdata)
     {
+        if (WiiDSBridge::IsEnabled(userdata)) return;
         MelonDSAndroid::Multiplayer::Begin(userdata);
     }
 
     void MP_End(void* userdata)
     {
+        if (WiiDSBridge::IsEnabled(userdata)) { WiiDSBridge::ResetRadio(userdata); return; }
         MelonDSAndroid::Multiplayer::End(userdata);
     }
 
     int MP_SendPacket(u8* data, int len, u64 timestamp, void* userdata)
     {
+        if (WiiDSBridge::IsEnabled(userdata)) return WiiDSBridge::Send(userdata, data, len);
         return MelonDSAndroid::Multiplayer::Send(userdata, 0, data, len, timestamp);
     }
 
     int MP_RecvPacket(u8* data, u64* timestamp, void* userdata)
     {
+        if (WiiDSBridge::IsEnabled(userdata)) return WiiDSBridge::Receive(userdata, data, timestamp, false);
         return MelonDSAndroid::Multiplayer::Receive(userdata, false, data, timestamp);
     }
 
     int MP_SendCmd(u8* data, int len, u64 timestamp, void* userdata)
     {
+        if (WiiDSBridge::IsEnabled(userdata)) return WiiDSBridge::Send(userdata, data, len);
         return MelonDSAndroid::Multiplayer::Send(userdata, 1, data, len, timestamp);
     }
 
     int MP_SendReply(u8* data, int len, u64 timestamp, u16 aid, void* userdata)
     {
+        if (WiiDSBridge::IsEnabled(userdata)) return WiiDSBridge::Send(userdata, data, len);
         return MelonDSAndroid::Multiplayer::Send(userdata, 2, data, len, timestamp, aid);
     }
 
     int MP_SendAck(u8* data, int len, u64 timestamp, void* userdata)
     {
+        if (WiiDSBridge::IsEnabled(userdata)) return WiiDSBridge::Send(userdata, data, len);
         return MelonDSAndroid::Multiplayer::Send(userdata, 3, data, len, timestamp);
     }
 
     int MP_SendProgress(u64 timestamp, void* userdata)
     {
+        if (WiiDSBridge::IsEnabled(userdata)) { WiiDSBridge::Process(userdata); return 0; }
         return MelonDSAndroid::Multiplayer::Send(userdata, 4, nullptr, 0, timestamp);
     }
 
     bool MP_ConservativeAck(void* userdata)
     {
+        if (WiiDSBridge::IsEnabled(userdata)) return false;
         return MelonDSAndroid::Multiplayer::ConservativeAck(userdata);
     }
 
     int MP_RecvHostPacket(u8* data, u64* timestamp, void* userdata)
     {
+        if (WiiDSBridge::IsEnabled(userdata)) return WiiDSBridge::Receive(userdata, data, timestamp, true);
         return MelonDSAndroid::Multiplayer::Receive(userdata, true, data, timestamp);
     }
 
     u16 MP_RecvReplies(u8* data, u64 timestamp, u16 aidmask, void* userdata)
     {
+        if (WiiDSBridge::IsEnabled(userdata)) return 0;
         return MelonDSAndroid::Multiplayer::Replies(userdata, data, timestamp, aidmask);
     }
 
@@ -631,6 +648,11 @@ namespace Platform
     u64 GetMSCount()
     {
         return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+
+    u64 GetUSCount()
+    {
+        return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
     }
 
     void Camera_Start(int num, void* userdata)

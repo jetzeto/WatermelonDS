@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pocketwalker_title">Pokéwalker / IR</string>
+    <string name="pocketwalker_enabled">Connect to PocketWalker</string>
+    <string name="pocketwalker_summary">Enable a TCP IR server for HeartGold and SoulSilver. Applies at the next game launch; disables rewind.</string>
+    <string name="pocketwalker_port">TCP listening port</string>
+    <string name="pocketwalker_invalid_port">Enter a port from 1024 to 65535.</string>
+    <string name="pocketwalker_setup">PocketWalker setup</string>
+    <string name="pocketwalker_setup_summary">In the PocketWalker emulator, choose TCP Client and enter this Android device’s Wi-Fi IP address and the port above (8081 by default). On the same device, use 127.0.0.1. Start Connect to Pokéwalker from the game’s title menu. Physical Pokéwalker hardware needs a separate IR adapter.</string>
+</resources>

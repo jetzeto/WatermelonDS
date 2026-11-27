@@ -3,6 +3,28 @@
         xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <PreferenceCategory android:title="@string/pocketwalker_title" app:iconSpaceReserved="false">
+        <SwitchPreference android:key="pocketwalker_enabled" android:title="@string/pocketwalker_enabled"
+                android:summary="@string/pocketwalker_summary" android:defaultValue="false" app:iconSpaceReserved="false" />
+        <EditTextPreference android:key="pocketwalker_port" android:title="@string/pocketwalker_port"
+                android:defaultValue="8081" android:dependency="pocketwalker_enabled"
+                app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <Preference android:title="@string/pocketwalker_setup" android:summary="@string/pocketwalker_setup_summary"
+                app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/wii_ds_title" app:iconSpaceReserved="false">
+        <EditTextPreference android:key="wii_ds_peer_ipv4"
+                android:title="@string/wii_ds_peer" android:dialogMessage="@string/wii_ds_peer_hint"
+                android:defaultValue="" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <SwitchPreference android:key="wii_ds_enabled" android:title="@string/wii_ds_enabled"
+                android:summary="@string/wii_ds_enabled_summary" android:defaultValue="false"
+                app:iconSpaceReserved="false" />
+        <Preference android:title="@string/wii_ds_mode" android:summary="@string/wii_ds_lan"
+                android:selectable="false" app:iconSpaceReserved="false" />
+        <Preference android:key="wii_ds_test" android:title="@string/wii_ds_test"
+                android:summary="@string/wii_ds_test_summary" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
     <Preference
             android:key="internal_firmware_settings"
             android:title="@string/internal_firmware_settings"

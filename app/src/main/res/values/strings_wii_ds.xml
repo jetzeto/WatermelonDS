@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wii_ds_title">Wii–DS connectivity</string>
+    <string name="wii_ds_enabled">Connect to Dolphin</string>
+    <string name="wii_ds_enabled_summary">Enable Wii–DS wireless over LAN. Changes apply to the next game launch. Rewind is disabled while enabled.</string>
+    <string name="wii_ds_mode">Connection mode</string>
+    <string name="wii_ds_lan">Local network (LAN)</string>
+    <string name="wii_ds_peer">Dolphin host IPv4 address</string>
+    <string name="wii_ds_peer_hint">192.168.1.xxx</string>
+    <string name="wii_ds_invalid_peer">Enter a valid numeric IPv4 address, without a port.</string>
+    <string name="wii_ds_test">Test connection</string>
+    <string name="wii_ds_test_summary">Start the DS connection menu in Dolphin, then test discovery.</string>
+    <string name="wii_ds_testing">Listening for Dolphin…</string>
+    <string name="wii_ds_test_found">Dolphin discovery received. Pokémon transfer support still requires an in-game test.</string>
+    <string name="wii_ds_test_missing">No discovery received. Check both IP addresses, Dolphin’s DS connection menu, and the private-network firewall.</string>
+    <string name="wii_ds_test_error">Could not test discovery: %1$s</string>
+</resources>
