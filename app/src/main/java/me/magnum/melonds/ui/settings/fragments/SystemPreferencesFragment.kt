@@ -137,6 +137,42 @@ class SystemPreferencesFragment : BasePreferenceFragment(), PreferenceFragmentTi
         }
         clockPreference.sharedPreferences?.registerOnSharedPreferenceChangeListener(sharedPreferenceChangeListener)
 
+        val wiiDsHost = findPreference<androidx.preference.EditTextPreference>("wii_ds_peer_ipv4")!!
+        val wiiDsEnabled = findPreference<SwitchPreference>("wii_ds_enabled")!!
+        val wiiDsTest = findPreference<Preference>("wii_ds_test")!!
+        wiiDsHost.setOnPreferenceChangeListener { _, value ->
+            val text = value.toString().trim()
+            val valid = text.isEmpty() || me.magnum.melonds.utils.WiiDsLan.isValidAddress(text)
+            if (valid && text.isEmpty()) wiiDsEnabled.isChecked = false
+            if (!valid) Toast.makeText(requireContext(), R.string.wii_ds_invalid_peer, Toast.LENGTH_LONG).show()
+            valid
+        }
+        wiiDsEnabled.setOnPreferenceChangeListener { _, value ->
+            val valid = value != true || me.magnum.melonds.utils.WiiDsLan.isValidAddress(wiiDsHost.text.orEmpty())
+            if (!valid) Toast.makeText(requireContext(), R.string.wii_ds_invalid_peer, Toast.LENGTH_LONG).show()
+            valid
+        }
+        wiiDsTest.setOnPreferenceClickListener {
+            val peer = wiiDsHost.text.orEmpty().trim()
+            if (!me.magnum.melonds.utils.WiiDsLan.isValidAddress(peer)) {
+                Toast.makeText(requireContext(), R.string.wii_ds_invalid_peer, Toast.LENGTH_LONG).show()
+            } else {
+                wiiDsTest.isEnabled = false
+                wiiDsTest.setSummary(R.string.wii_ds_testing)
+                lifecycleScope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching { me.magnum.melonds.utils.WiiDsLan.detectDolphin(peer) }
+                    }
+                    wiiDsTest.summary = result.fold(
+                        onSuccess = { found -> getString(if (found) R.string.wii_ds_test_found else R.string.wii_ds_test_missing) },
+                        onFailure = { error -> getString(R.string.wii_ds_test_error, error.localizedMessage.orEmpty()) },
+                    )
+                    wiiDsTest.isEnabled = true
+                }
+            }
+            true
+        }
+
         val jitPreference = findPreference<SwitchPreference>("enable_jit")!!
         val mirrorPreference = findPreference<SwitchPreference>("save_internal_config_as_file")!!
         val dldiDirectoryPreference = findPreference<StoragePickerPreference>("system_dldi_sd_card_dir")!!

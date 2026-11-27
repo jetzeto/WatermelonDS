@@ -107,6 +107,8 @@ typedef struct
     char* dsiNandPath;
     char* internalFilesDir;
     std::string wfcSettingsPath;
+    bool wiiDsEnabled = false;
+    std::string wiiDsPeerIPv4;
     float fastForwardSpeedMultiplier;
     float frameLimitSpeedMultiplier;
 
