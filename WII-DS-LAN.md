@@ -11,12 +11,12 @@ It checks the source address and exact discovery bytes. Success means that
 discovery reached the device, not that a game transfer succeeded. It sends
 no synthetic DS reply; gameplay performs the native handshake.
 
-This frontend requires the accompanying Android core bridge change. The
-submodule commit in this branch references that companion change; both need
-to land together. Rewind is disabled while the bridge is enabled, and normal
-multiplayer rooms should not be used at the same time.
+The submodule pins the accompanying Android core in
+https://github.com/jetzeto/melonDS-android-lib. Rewind is disabled while the
+bridge is enabled, and normal multiplayer rooms should not be used at the same time.
 
 Use a trusted local network and backup saves for testing. No external relay
-or router port forwarding is needed. The original app ID, branding and build
-configuration are retained; local experimental APK build customizations are
-not part of this change.
+or router port forwarding is needed. This fork's debug build retains the
+experimental `.wiids` app ID suffix, Wii-DS LAN label and build configuration
+used for the tested APK. PocketWalker IR is documented separately in
+`POCKETWALKER-TESTING.txt`.

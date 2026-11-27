@@ -220,6 +220,12 @@ MelonDSAndroid::EmulatorConfiguration MelonDSAndroidConfiguration::buildEmulator
         env->DeleteLocalRef(emulatorConfigurationClass);
         return {};
     }
+    const auto walkerEnabledField = env->GetFieldID(emulatorConfigurationClass, "pocketWalkerEnabled", "Z");
+    const auto walkerPortField = env->GetFieldID(emulatorConfigurationClass, "pocketWalkerPort", "I");
+    if (!walkerEnabledField || !walkerPortField || env->ExceptionCheck())
+    { env->DeleteLocalRef(emulatorConfigurationClass); return {}; }
+    const bool pocketWalkerEnabled = env->GetBooleanField(emulatorConfiguration, walkerEnabledField) == JNI_TRUE;
+    const int pocketWalkerPort = env->GetIntField(emulatorConfiguration, walkerPortField);
     const auto wiiEnabledField = env->GetFieldID(emulatorConfigurationClass, "wiiDsEnabled", "Z");
     const auto wiiPeerField = env->GetFieldID(emulatorConfigurationClass, "wiiDsPeerIPv4", "Ljava/lang/String;");
     if (!wiiEnabledField || !wiiPeerField || env->ExceptionCheck())
@@ -339,6 +345,8 @@ MelonDSAndroid::EmulatorConfiguration MelonDSAndroidConfiguration::buildEmulator
     finalEmulatorConfiguration.dsiNandPath = dsiNandPath;
     finalEmulatorConfiguration.internalFilesDir = internalDir;
     finalEmulatorConfiguration.wfcSettingsPath = std::move(wfcSettingsPath);
+    finalEmulatorConfiguration.pocketWalkerEnabled = pocketWalkerEnabled;
+    finalEmulatorConfiguration.pocketWalkerPort = pocketWalkerPort;
     finalEmulatorConfiguration.wiiDsEnabled = wiiDsEnabled;
     finalEmulatorConfiguration.wiiDsPeerIPv4 = std::move(wiiDsPeerIPv4);
     finalEmulatorConfiguration.fastForwardSpeedMultiplier = fastForwardMaxSpeed;

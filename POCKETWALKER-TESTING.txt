@@ -1,0 +1,56 @@
+WatermelonDS Wii-DS LAN + PocketWalker experimental APK
+
+This update keeps Wii-DS LAN support and adds the cartridge IR/TCP server
+used by the PocketWalker emulator. It does not use the phone's IR blaster
+and does not directly connect to a physical Pokewalker.
+
+1. Install WatermelonDS-WiiDS-PocketWalker-arm64-debug.apk over our earlier
+   Wii-DS LAN APK. It has the same app ID and debug signing key. Keep the
+   old APK and back up game saves before testing. Do not uninstall first.
+2. Open Settings > System > Pokewalker / IR. Enable Connect to PocketWalker
+   and leave TCP listening port at 8081 (or choose another free port).
+3. Fully stop and reopen HeartGold or SoulSilver. Start Connect to Pokewalker
+   from the game's title menu and select the desired action.
+4. In the PocketWalker emulator, select TCP Client, enter the Android
+   device's Wi-Fi IPv4 address, and use the same port. If a compatible
+   PocketWalker app runs on the same Android device, use 127.0.0.1 instead.
+   No PocketWalker app is bundled in this APK.
+5. Connect using PocketWalker's own interface. The listener is serviced
+   while the game's IR commands run, so the game may reach its waiting
+   screen before PocketWalker connects. The TCP listener now opens at game
+   launch, before the guest first polls IR, and stays open across cartridge
+   resets. Reconnection is nonblocking.
+
+Keep the game running in the foreground. If both apps run on one Android
+device, background suspension may prevent communication; use separate
+devices if needed. Use a trusted local network. No router port forwarding
+or external server is required. Only one game instance can listen on a
+given port; other simultaneous instances need different ports.
+
+Port and enable changes apply at the next game launch. Rewind is disabled
+while either Wii-DS or PocketWalker mode is enabled. Loading a savestate
+disconnects the IR socket; use normal in-game saves when testing transfers.
+Prefer normal speed during communication. Disable the PocketWalker option
+when finished, then restart the game to restore normal rewind behavior.
+
+Verification: real TCP connect-before-first-guest-poll, late-connect,
+two-way byte exchange, reset/reconnect,
+disabled mode and invalid-port checks passed on loopback and the build PC's
+LAN interface. ARM64 APK build, signing and alignment checks are recorded
+with the delivered build information. No Android device or retail game
+transfer was exercised by the build agent.
+
+For a PC PocketWalker client, enter the phone's Wi-Fi IPv4 address, not
+127.0.0.1 or the PC's own address. Keep our APK's game screen in the foreground.
+Connect with TCP Client on PocketWalker and TCP port 8081 on both sides.
+The earlier APK's listener did not exist before the first guest IR poll;
+the new regression test reproduced that gap and now passes. This fixes the
+verified startup gap, without claiming that it explains every failed link.
+
+Sources and credits:
+https://github.com/ATEMVEGETA/melonDS-Connectivity (connectivity a0ebe9d)
+https://github.com/Ceravia/melonDS-IR
+https://github.com/DaveuRrr/melonDS
+https://github.com/h4lfheart/PocketWalker
+IR sources retain upstream GPL-3.0-or-later notices. Source patches are
+provided separately; they include the prior Wii-DS integration.

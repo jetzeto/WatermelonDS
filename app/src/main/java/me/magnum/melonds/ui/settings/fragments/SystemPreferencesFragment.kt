@@ -137,6 +137,13 @@ class SystemPreferencesFragment : BasePreferenceFragment(), PreferenceFragmentTi
         }
         clockPreference.sharedPreferences?.registerOnSharedPreferenceChangeListener(sharedPreferenceChangeListener)
 
+        val walkerPort = findPreference<androidx.preference.EditTextPreference>("pocketwalker_port")!!
+        walkerPort.setOnBindEditTextListener { it.inputType = android.text.InputType.TYPE_CLASS_NUMBER }
+        walkerPort.setOnPreferenceChangeListener { _, value ->
+            val valid = value.toString().toIntOrNull()?.let { it in 1024..65535 } == true
+            if (!valid) Toast.makeText(requireContext(), R.string.pocketwalker_invalid_port, Toast.LENGTH_LONG).show()
+            valid
+        }
         val wiiDsHost = findPreference<androidx.preference.EditTextPreference>("wii_ds_peer_ipv4")!!
         val wiiDsEnabled = findPreference<SwitchPreference>("wii_ds_enabled")!!
         val wiiDsTest = findPreference<Preference>("wii_ds_test")!!

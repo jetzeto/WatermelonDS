@@ -17,6 +17,8 @@ data class LibrashaderAbiTarget(
     val clangPrefix: String,
 )
 
+val wiiDsArm64Only = providers.gradleProperty("wiiDsArm64Only").orNull == "true"
+
 android {
     testBuildType = "release"
 
@@ -56,7 +58,7 @@ android {
         manifestPlaceholders["appName"] = "@string/app_name"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))
+            abiFilters.addAll(if (wiiDsArm64Only) listOf("arm64-v8a") else listOf("armeabi-v7a", "arm64-v8a", "x86_64"))
         }
         externalNativeBuild {
             cmake {
@@ -81,7 +83,8 @@ android {
             }
         }
         getByName("debug") {
-            applicationIdSuffix = ".dev"
+            applicationIdSuffix = ".wiids"
+            manifestPlaceholders["appName"] = "WatermelonDS Wii-DS LAN"
             externalNativeBuild {
                 cmake {
                     arguments("-DMELONDS_ANDROID_DEBUG_BUILD=1")
@@ -150,7 +153,7 @@ android {
 androidComponents {
     onVariants(selector().withName("gitHubProdDebug")) { variant ->
         // Keep prod-debug distinct from other debug/release variants.
-        variant.manifestPlaceholders.put("appName", "debug WatermelonDS")
+        variant.manifestPlaceholders.put("appName", "WatermelonDS Wii-DS LAN")
         variant.sources.res?.addStaticSourceDirectory("src/nightly/res")
     }
 }
@@ -264,7 +267,7 @@ val librashaderAbiTargets = listOf(
         ndkLibTriple = "x86_64-linux-android",
         clangPrefix = "x86_64-linux-android",
     ),
-)
+).filter { !wiiDsArm64Only || it.abi == "arm64-v8a" }
 
 fun librashaderToolSearchDirs(): List<File> {
     val pathDirs = System.getenv("PATH")

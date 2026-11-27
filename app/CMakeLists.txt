@@ -5,10 +5,17 @@ endif()
 
 project(melonDS-android-frontend)
 
+# Bound native compilation memory independently of Gradle's worker count.
+set_property(GLOBAL PROPERTY JOB_POOLS wiids_compile=4 wiids_link=1)
+set(CMAKE_JOB_POOL_COMPILE wiids_compile)
+set(CMAKE_JOB_POOL_LINK wiids_link)
+
 add_compile_definitions(MELONDS_GL_HEADER=<GLES3/gl32.h>)
 add_compile_definitions(EGL_EGLEXT_PROTOTYPES)
 if (MELONDS_ANDROID_DEBUG_BUILD)
     add_compile_definitions(MELONDS_ANDROID_DEBUG_BUILD=1)
+    # Keep the installable debug experiment fast enough for real-time wireless.
+    add_compile_options("$<$<CONFIG:Debug>:-O2>")
 else()
     add_compile_definitions(MELONDS_ANDROID_DEBUG_BUILD=0)
     get_filename_component(ANDROID_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." REALPATH)
@@ -98,7 +105,8 @@ set(VULKAN_SHADER_HEADERS
 )
 
 if (CMAKE_HOST_WIN32)
-    set(MELON_BASH "C:/Program Files/Git/bin/bash.exe")
+    find_program(MELON_BASH NAMES bash.exe bash
+            HINTS "$ENV{GIT_BASH_DIR}" "C:/Program Files/Git/bin" "C:/msys64/usr/bin" REQUIRED)
 else()
     set(MELON_BASH bash)
 endif()

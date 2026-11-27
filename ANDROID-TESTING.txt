@@ -1,0 +1,30 @@
+WatermelonDS Wii-DS LAN — experimental ARM64 APK
+
+File: WatermelonDS-WiiDS-LAN-arm64-debug.apk
+Requires: an ARM64 Android device running Android 7.0 or later.
+App ID: me.magnum.melondualds.playstore.wiids
+Label: WatermelonDS Wii-DS LAN
+
+This installs alongside the normal app. It is debug-signed. The APK contains
+no games or Pokémon saves. Provide your own supported game and COPIED saves.
+
+1. Transfer the APK to your phone, open it, and follow Android's install prompt.
+2. In the experimental app, configure your game with a separate copy of its save.
+3. On the PC, run the patched Dolphin LAN launcher and enter the PHONE's Wi-Fi
+   IPv4 address. Enable Settings > Wii > Connect to melonDS in Dolphin.
+4. In the Android app, open Settings > System > Wii-DS connectivity. Enter the
+   DOLPHIN PC's IPv4 address and enable Connect to Dolphin. These settings apply
+   to the next game launch. Leave the ordinary local multiplayer room first.
+5. In Ranch, open its DS connection menu. The Android Test connection button
+   can now listen for Dolphin discovery. Discovery does not prove a transfer.
+6. Launch the supported Pokémon DS game on the phone and use its normal Wii
+   connection menu. Both devices must be on a reachable home LAN; allow the
+   patched Dolphin on the private-network firewall if needed.
+7. Test a single expendable Pokémon transfer, save both games, restart and
+   reconnect, then verify withdrawal. Preserve untouched backup saves outside
+   the experimental app and game folders throughout testing.
+
+Compilation, APK signature, manifest/ABI and alignment checks passed. Phone
+startup, connection tests and Pokémon transfers have NOT been verified yet.
+Rewind is disabled while the Wii-DS backend is active. This first test APK
+uses the standard-driver PlayStore build flavor; it has not been published.

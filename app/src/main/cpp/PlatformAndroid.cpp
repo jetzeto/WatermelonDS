@@ -38,6 +38,7 @@
 #include "MelonLog.h"
 #include "net/MPInterface.h"
 #include "net/WiiDSBridge.h"
+#include "net/PocketWalker.h"
 #include "MultiplayerSession.h"
 #include "EmulationThreadCpuPolicy.h"
 #include "ThreadLifecycleScope.h"
@@ -48,6 +49,10 @@ namespace melonDS
 {
 namespace Platform
 {
+    u8 IRSendPacket(char* data, int length, void* userdata) { return PocketWalker::Send(userdata, data, length); }
+    u8 IRReceivePacket(char* data, int length, void* userdata) { return PocketWalker::Receive(userdata, data, length); }
+    void IRClose(void* userdata) { PocketWalker::Reset(userdata); }
+
     typedef struct
     {
         int val;

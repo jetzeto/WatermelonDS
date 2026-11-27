@@ -1,4 +1,29 @@
 # WatermelonDS
+
+## This fork: Wii–DS LAN and PocketWalker
+
+This fork adds persistent Wii–DS LAN settings for compatible Dolphin builds
+and a PocketWalker TCP IR server for HeartGold/SoulSilver. The listener opens
+at game launch and remains available across cartridge resets. The working
+TCP-fix APK was reported working by its tester with a remote PocketWalker peer.
+
+See [Wii–DS setup](WII-DS-LAN.md) and
+[PocketWalker setup](POCKETWALKER-TESTING.txt). The Android core is pinned to
+[jetzeto/melonDS-android-lib](https://github.com/jetzeto/melonDS-android-lib).
+Clone with `git clone --recurse-submodules` to include the native dependencies.
+
+The experimental debug build uses the separate `.wiids` app ID suffix and
+the label **WatermelonDS Wii-DS LAN**. An ARM64-only debug build can be made
+with `./gradlew :app:assemblePlayStoreProdDebug -PwiiDsArm64Only=true` after
+the normal Android/NDK/Rust build prerequisites are installed. Debug signing
+keys are local; building from source does not reproduce the original APK's
+signing identity.
+
+IR credits: [Ceravia](https://github.com/Ceravia/melonDS-IR),
+[DaveuRrr](https://github.com/DaveuRrr/melonDS), and
+[ATEMVEGETA](https://github.com/ATEMVEGETA/melonDS-Connectivity).
+Original project documentation follows.
+
 A Nintendo DS and DSi emulator for Android, built on top of [melonDS](https://melonds.kuribo64.net/) and the
 [melonDS Android port](https://github.com/rafaelvcaetano/melonDS-android) by rafaelvcaetano.
 
