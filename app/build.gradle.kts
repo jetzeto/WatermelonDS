@@ -84,7 +84,7 @@ android {
         }
         getByName("debug") {
             applicationIdSuffix = ".wiids"
-            manifestPlaceholders["appName"] = "WatermelonDS Wii-DS LAN"
+            manifestPlaceholders["appName"] = "Watermelon DS Connect"
             externalNativeBuild {
                 cmake {
                     arguments("-DMELONDS_ANDROID_DEBUG_BUILD=1")
@@ -153,7 +153,7 @@ android {
 androidComponents {
     onVariants(selector().withName("gitHubProdDebug")) { variant ->
         // Keep prod-debug distinct from other debug/release variants.
-        variant.manifestPlaceholders.put("appName", "WatermelonDS Wii-DS LAN")
+        variant.manifestPlaceholders.put("appName", "Watermelon DS Connect")
         variant.sources.res?.addStaticSourceDirectory("src/nightly/res")
     }
 }

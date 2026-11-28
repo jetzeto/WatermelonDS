@@ -1,4 +1,4 @@
-# WatermelonDS
+# Watermelon DS Connect
 
 ## This fork: Wii–DS LAN and PocketWalker
 
@@ -13,7 +13,9 @@ See [Wii–DS setup](WII-DS-LAN.md) and
 Clone with `git clone --recurse-submodules` to include the native dependencies.
 
 The experimental debug build uses the separate `.wiids` app ID suffix and
-the label **WatermelonDS Wii-DS LAN**. An ARM64-only debug build can be made
+the label **Watermelon DS Connect**. Its package ID remains unchanged from the
+earlier Wii-DS LAN/PocketWalker APK, so installing this build updates that app
+while keeping it separate from the official app. An ARM64-only debug build can be made
 with `./gradlew :app:assemblePlayStoreProdDebug -PwiiDsArm64Only=true` after
 the normal Android/NDK/Rust build prerequisites are installed. Debug signing
 keys are local; building from source does not reproduce the original APK's
