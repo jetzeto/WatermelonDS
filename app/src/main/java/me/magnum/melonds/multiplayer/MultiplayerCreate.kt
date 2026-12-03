@@ -121,6 +121,7 @@ fun MultiplayerCreate(
     onBack: () -> Unit,
 ) {
     val compact = LocalMultiplayerCompact.current
+    val lan by viewModel.lanMode.collectAsState()
     val roms by viewModel.roms.collectAsState()
     val bios by viewModel.bios.collectAsState()
     val busy by viewModel.busy.collectAsState()
@@ -174,7 +175,7 @@ fun MultiplayerCreate(
         }
         val maximum = if (play == MultiplayerRoom.Play.CHAT) 16 else 8
         val open = { viewModel.host(play, rom, maximum, showAll) { ok -> if (ok) onDone() } }
-        if (viewModel.directSupported && !viewModel.directPermitted()) {
+        if (!lan && viewModel.directSupported && !viewModel.directPermitted()) {
             requestPermission { if (viewModel.directPermitted()) open() else viewModel.permissionDenied() }
         } else open()
     }
@@ -215,6 +216,13 @@ fun MultiplayerCreate(
                 SearchField(query, { query = it }, eligible.size, searchFocused,
                     Modifier.width(214.dp).onFocusChanged { searchFocused = it.isFocused })
             }
+        }
+        if (!editing) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(stringResource(R.string.mp_lan_direct), !lan) { viewModel.lanMode.value = false }
+                FilterChip(stringResource(R.string.mp_lan_title), lan) { viewModel.lanMode.value = true }
+            }
+            if (lan) Text(stringResource(R.string.mp_lan_help), modifier = Modifier.padding(horizontal = 16.dp), color = watermelon.text2, fontSize = 12.sp)
         }
         if (compact && step == 1) {
             SearchField(query, { query = it }, eligible.size, searchFocused,

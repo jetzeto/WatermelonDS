@@ -1,3 +1,4 @@
+rootProject.name = "WatermelonLanLab"
 pluginManagement {
     repositories {
         gradlePluginPortal()

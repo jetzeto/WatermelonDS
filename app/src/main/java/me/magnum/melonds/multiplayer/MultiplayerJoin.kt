@@ -79,7 +79,9 @@ fun MultiplayerJoin(
 ) {
     val colors = watermelon
     val nearby by viewModel.nearby.collectAsState()
+    val failure by viewModel.failure.collectAsState()
     var code by rememberSaveable { mutableStateOf("") }
+    var lanAddress by rememberSaveable { mutableStateOf("") }
     val found = nearby.firstOrNull { code.length == 4 && it.code == code }
     LaunchedEffect(code) { viewModel.focus.value = MultiplayerFocus.Code(code) }
     val keyFocus = remember { FocusRequester() }
@@ -179,6 +181,17 @@ fun MultiplayerJoin(
     }
     Column(Modifier.fillMaxSize()) {
         MultiplayerHeader(stringResource(R.string.mp_join_title), onBack = onBack)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.mp_lan_manual), color = colors.text, fontSize = 14.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                WatermelonField(lanAddress, { lanAddress = it.take(21) }, Modifier.weight(1f), type = KeyboardType.Ascii,
+                    onDone = { viewModel.manualLan(lanAddress)?.let(onJoin) })
+                PillButton(stringResource(R.string.mp_enter), { viewModel.manualLan(lanAddress)?.let(onJoin) }, enabled = lanAddress.isNotBlank())
+            }
+            (failure as? MultiplayerViewModel.Failure.Message)?.let {
+                Text(stringResource(it.text), color = colors.text, fontSize = 13.sp)
+            }
+        }
         Column(Modifier.weight(1f).then(if (compact) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = if (compact) 12.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {

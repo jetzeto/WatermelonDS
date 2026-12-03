@@ -119,7 +119,9 @@ object MultiplayerRoom {
 
     data class State(val role: Role, val info: Info?, val linked: Boolean, val closed: Boolean)
 
-    data class Target(val network: String, val password: String, val port: Int)
+    data class Target(val network: String, val password: String, val port: Int, val address: String = "") {
+        val isLan: Boolean get() = address.isNotBlank()
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val operations = Mutex()
@@ -147,15 +149,16 @@ object MultiplayerRoom {
         return (1..4).map { CODE_ALPHABET[random.nextInt(CODE_ALPHABET.length)] }.joinToString("")
     }
 
-    suspend fun host(context: Context, profile: MultiplayerProfile, play: Play, game: Game?, maximum: Int): Int =
+    suspend fun host(context: Context, profile: MultiplayerProfile, play: Play, game: Game?, maximum: Int, lan: Boolean = false): Int =
         operations.withLock {
             closeChannel()
             mutableState.value = null
             val code = newCode()
-            val result = MultiplayerSession.start(context, profile.nickname, maximum.coerceIn(2, 16), code)
+            val result = MultiplayerSession.start(context, profile.nickname, maximum.coerceIn(2, 16), code, lan = lan)
             if (result != 0) return@withLock result
             try {
-                val network = checkNotNull(MultiplayerDirectNetwork.current)
+                val network = if (lan) MultiplayerDirectNetwork.Network("LAN", "", checkNotNull(MultiplayerLanNetwork.current))
+                    else checkNotNull(MultiplayerDirectNetwork.current)
                 val (listener, port) = withContext(Dispatchers.IO) {
                     val fd = Os.socket(OsConstants.AF_INET, OsConstants.SOCK_STREAM, 0)
                     try {
@@ -179,7 +182,7 @@ object MultiplayerRoom {
                     }
                 }
                 localProfile = profile
-                val info = Info(code, profile, play, game, maximum.coerceIn(2, 16), true,
+                val info = Info(code, profile, play, game, maximum.coerceIn(2, 16), !lan,
                     network.name, network.password, network.route.owner.hostAddress.orEmpty(), port,
                     listOf(Member(HOST_KEY, profile, game != null)), 0)
                 mutableState.value = State(Role.HOST, info, true, false)
@@ -214,10 +217,11 @@ object MultiplayerRoom {
         operations.withLock {
             closeChannel()
             mutableState.value = null
-            val route = MultiplayerDirectNetwork.join(context, target.network, target.password)
+            val route = if (target.isLan) MultiplayerLanNetwork.route(context, target.address)
+                else MultiplayerDirectNetwork.join(context, target.network, target.password)
             val result = try {
                 onNetwork()
-                MultiplayerSession.start(context, profile.nickname, guestRoute = route)
+                MultiplayerSession.start(context, profile.nickname, guestRoute = route, lan = target.isLan)
             } catch (error: Throwable) {
                 withContext(NonCancellable) { MultiplayerDirectNetwork.leave() }
                 throw error
@@ -229,7 +233,7 @@ object MultiplayerRoom {
             localProfile = profile
             localHasGame = hasGame
             mutableState.value = State(Role.GUEST, null, false, false)
-            open().launch { follow(route, target.port) }
+            open().launch { follow(route, target.port, target.isLan) }
             0
         }
 
@@ -323,7 +327,10 @@ object MultiplayerRoom {
     }
 
     private suspend fun announce() {
-        val socket = runCatching { DatagramSocket().apply { broadcast = true } }.getOrNull() ?: return
+        val socket = runCatching { DatagramSocket(null).apply {
+            broadcast = true
+            bind(InetSocketAddress(MultiplayerLanNetwork.current?.local, 0))
+        } }.getOrNull() ?: return
         try {
             while (true) {
                 val info = mutableState.value?.takeIf { it.role == Role.HOST }?.info
@@ -331,7 +338,10 @@ object MultiplayerRoom {
                 if (info != null && !playing) {
                     val payload = JSONObject().put("t", "announce").put("v", 1).put("room", info.toJson())
                         .put("players", lastAdvertisedPlayers).put("password", info.password).toString().toByteArray(Charsets.UTF_8)
-                    broadcastAddresses().forEach { address ->
+                    val addresses = MultiplayerLanNetwork.current?.let { route ->
+                        NetworkInterface.getByIndex(route.interfaceIndex)?.interfaceAddresses?.mapNotNull { it.broadcast }
+                    } ?: broadcastAddresses()
+                    addresses.ifEmpty { listOf(InetAddress.getByName("255.255.255.255")) }.forEach { address ->
                         runCatching { socket.send(DatagramPacket(payload, payload.size, address, ANNOUNCE_PORT)) }
                     }
                 }
@@ -434,12 +444,12 @@ object MultiplayerRoom {
         }.onFailure { runCatching { closeSocket(peer.fd) } }
     }
 
-    private suspend fun follow(route: MultiplayerDirectNetwork.Route, port: Int) {
+    private suspend fun follow(route: MultiplayerDirectNetwork.Route, port: Int, lan: Boolean = false) {
         while (mutableState.value?.role == Role.GUEST && mutableState.value?.closed == false) {
             val candidate = Socket()
             val socket = try {
                 candidate.bind(InetSocketAddress(route.local, 0))
-                ParcelFileDescriptor.fromSocket(candidate).use { bindInterface(it, route) }
+                ParcelFileDescriptor.fromSocket(candidate).use { bindInterface(it, route, allowAddressBoundListener = lan) }
                 candidate.connect(InetSocketAddress(route.owner, port), LINK_TIMEOUT_MS)
                 candidate.tcpNoDelay = true
                 candidate

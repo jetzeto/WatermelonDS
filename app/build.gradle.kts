@@ -83,8 +83,8 @@ android {
             }
         }
         getByName("debug") {
-            applicationIdSuffix = ".wiids"
-            manifestPlaceholders["appName"] = "Watermelon DS Connect"
+            applicationIdSuffix = ".lanlab"
+            manifestPlaceholders["appName"] = "Watermelon DS Connect LAN Test"
             externalNativeBuild {
                 cmake {
                     arguments("-DMELONDS_ANDROID_DEBUG_BUILD=1")
@@ -153,7 +153,7 @@ android {
 androidComponents {
     onVariants(selector().withName("gitHubProdDebug")) { variant ->
         // Keep prod-debug distinct from other debug/release variants.
-        variant.manifestPlaceholders.put("appName", "Watermelon DS Connect")
+        variant.manifestPlaceholders.put("appName", "Watermelon DS Connect LAN Test")
         variant.sources.res?.addStaticSourceDirectory("src/nightly/res")
     }
 }

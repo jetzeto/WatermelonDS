@@ -1,0 +1,8 @@
+<resources>
+    <string name="mp_lan_title">Standard LAN</string>
+    <string name="mp_lan_direct">Wi-Fi Direct</string>
+    <string name="mp_lan_help">Same local network • 2.4 or 5 GHz • no internet needed. Join by room code or host IP.</string>
+    <string name="mp_lan_manual">Join LAN by IPv4 address (optional :port)</string>
+    <string name="mp_lan_failed">Could not open the LAN room. Connect to Wi-Fi or Ethernet and check that the network allows device-to-device traffic.</string>
+    <string name="mp_lan_invalid">Enter a LAN IPv4 address, for example 192.168.1.20 or 192.168.1.20:7065.</string>
+</resources>
