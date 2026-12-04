@@ -118,7 +118,6 @@ class MultiplayerViewModel @Inject constructor(
     }
 
     val directSupported: Boolean = MultiplayerDirectNetwork.supported(context)
-    val lanMode = MutableStateFlow(false)
 
     fun directPermitted(): Boolean =
         context.checkSelfPermission(MultiplayerDirectNetwork.permission()) == PackageManager.PERMISSION_GRANTED
@@ -161,14 +160,14 @@ class MultiplayerViewModel @Inject constructor(
                 if (play != MultiplayerRoom.Play.CHAT && game == null) {
                     false
                 } else {
-                    val result = MultiplayerRoom.host(context, profile.value, play, game, maximum, lanMode.value)
+                    val result = MultiplayerRoom.host(context, profile.value, play, game, maximum)
                     if (result != 0) mutableFailure.value = Failure.Message(code(result))
                     result == 0
                 }
             } catch (error: Exception) {
                 if (error is CancellationException && error !is TimeoutCancellationException) throw error
                 android.util.Log.e("Multiplayer", "Could not open the room", error)
-                mutableFailure.value = Failure.Message(if (lanMode.value) R.string.mp_lan_failed else R.string.multiplayer_direct_failed)
+                mutableFailure.value = Failure.Message(me.magnum.melonds.R.string.multiplayer_direct_failed)
                 false
             } finally {
                 mutableBusy.value = false
@@ -179,17 +178,6 @@ class MultiplayerViewModel @Inject constructor(
     }
 
     private var joinJob: Job? = null
-
-    fun manualLan(address: String): Nearby? {
-        val fields = address.trim().split(':')
-        val port = if (fields.size == 1) MultiplayerRoom.PORT else fields.getOrNull(1)?.toIntOrNull()
-        if (fields.size > 2 || MultiplayerLanAddress.parse(fields[0]) == null || port == null || port !in 1..65535) {
-            mutableFailure.value = Failure.Message(R.string.mp_lan_invalid)
-            return null
-        }
-        return Nearby("lan:${fields[0]}:$port", "", MultiplayerProfile("LAN", "", 0, "", 1, 1),
-            1, 16, null, "", false, MultiplayerRoom.Target("", "", port, fields[0]))
-    }
 
     fun cancelJoin(done: () -> Unit) {
         val job = joinJob ?: return done()
@@ -219,7 +207,7 @@ class MultiplayerViewModel @Inject constructor(
             } catch (error: Exception) {
                 if (error is CancellationException && error !is TimeoutCancellationException) throw error
                 android.util.Log.e("Multiplayer", "Could not join the room", error)
-                mutableFailure.value = if (room.target.isLan) Failure.Message(R.string.mp_lan_failed) else Failure.Direct(room)
+                mutableFailure.value = Failure.Direct(room)
                 false
             } finally {
                 mutableBusy.value = false

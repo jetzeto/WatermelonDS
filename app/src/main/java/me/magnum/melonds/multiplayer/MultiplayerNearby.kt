@@ -37,7 +37,6 @@ object MultiplayerNearby {
     val rooms: StateFlow<List<MultiplayerViewModel.Nearby>> = mutableRooms.asStateFlow()
 
     fun acquire(context: Context, active: Boolean): Any {
-        if (leases.isEmpty()) MultiplayerLanNetwork.acquire(context)
         val lease = Any()
         leases[lease] = active
         resume(context)
@@ -48,7 +47,6 @@ object MultiplayerNearby {
         if (lease == null || leases.remove(lease) == null) return
         if (leases.values.none { it }) stopSearch()
         if (leases.isEmpty()) {
-            MultiplayerLanNetwork.release()
             listenJob?.cancel()
             listenJob = null
             announced.clear()
@@ -99,7 +97,7 @@ object MultiplayerNearby {
                     }
                 }
                 if (received) {
-                    runCatching { parse(context, String(packet.data, 0, packet.length, Charsets.UTF_8), packet.address.hostAddress.orEmpty()) }
+                    runCatching { parse(context, String(packet.data, 0, packet.length, Charsets.UTF_8)) }
                         .getOrNull()?.let { announced[it.key] = Announced(it, System.currentTimeMillis()) }
                 }
                 val now = System.currentTimeMillis()
@@ -111,7 +109,7 @@ object MultiplayerNearby {
         }
     }
 
-    private fun parse(context: Context, text: String, source: String): MultiplayerViewModel.Nearby? {
+    private fun parse(context: Context, text: String): MultiplayerViewModel.Nearby? {
         val message = JSONObject(text)
         if (message.optString("t") != "announce" || message.optInt("v") != 1) return null
         val info = MultiplayerRoom.Info.fromJson(message.getJSONObject("room"))
@@ -119,12 +117,8 @@ object MultiplayerNearby {
         val password = message.optString("password")
         val permitted = MultiplayerDirectNetwork.supported(context) &&
             context.checkSelfPermission(MultiplayerDirectNetwork.permission()) == PackageManager.PERMISSION_GRANTED
-        if (info.direct && !permitted) return null
-        val target = if (info.direct) target(info.network, password, info.port) ?: return null
-            else {
-                if (MultiplayerLanAddress.parse(source) == null || info.port !in 1..65535) return null
-                MultiplayerRoom.Target("", "", info.port, source)
-            }
+        if (!info.direct || !permitted) return null
+        val target = target(info.network, password, info.port) ?: return null
         return MultiplayerViewModel.Nearby(
             key = info.code,
             code = info.code,
@@ -133,7 +127,7 @@ object MultiplayerNearby {
             maximum = info.maximum,
             play = info.play,
             game = info.game?.title.orEmpty(),
-            direct = info.direct,
+            direct = true,
             target = target,
             app = info.app,
         )

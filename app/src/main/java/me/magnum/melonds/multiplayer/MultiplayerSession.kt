@@ -41,26 +41,10 @@ object MultiplayerSession {
     }
 
     suspend fun start(context: Context, name: String, maximum: Int = 16, code: String = "",
-        guestRoute: MultiplayerDirectNetwork.Route? = null, lan: Boolean = false): Int = withContext(Dispatchers.IO) {
+        guestRoute: MultiplayerDirectNetwork.Route? = null): Int = withContext(Dispatchers.IO) {
         operations.withLock {
             val player = name.trim().toByteArray(Charsets.UTF_8)
             require(player.isNotEmpty() && player.size <= 31)
-            if (lan) {
-                val route = guestRoute ?: MultiplayerLanNetwork.route(context)
-                val stopped = MultiplayerNative.stop()
-                if (stopped != 0) return@withLock stopped
-                MultiplayerLanNetwork.end()
-                MultiplayerDirectNetwork.stop()
-                MultiplayerDirectNetwork.leave()
-                val result = MultiplayerNative.start(if (guestRoute == null) 1 else 2, player,
-                    if (guestRoute == null) byteArrayOf() else route.owner.hostAddress.orEmpty().toByteArray(Charsets.UTF_8),
-                    mac(context.applicationContext), maximum, route.local.address, route.interfaceIndex)
-                if (result == 0) MultiplayerLanNetwork.begin(context, route)
-                return@withLock result
-            }
-            val prior = MultiplayerNative.stop()
-            if (prior != 0) return@withLock prior
-            MultiplayerLanNetwork.end()
             if (guestRoute != null) {
                 return@withLock MultiplayerNative.start(2, player, guestRoute.owner.hostAddress.orEmpty().toByteArray(Charsets.UTF_8),
                     mac(context.applicationContext), maximum, guestRoute.local.address, guestRoute.interfaceIndex)
@@ -86,7 +70,6 @@ object MultiplayerSession {
         operations.withLock {
             val result = MultiplayerNative.stop()
             if (result == 0) {
-                MultiplayerLanNetwork.end()
                 try {
                     MultiplayerDirectNetwork.stop()
                 } finally {
@@ -99,7 +82,6 @@ object MultiplayerSession {
 
     suspend fun status(): JSONObject = withContext(Dispatchers.IO) {
         JSONObject(String(MultiplayerNative.status(), Charsets.UTF_8)).also { result ->
-            MultiplayerLanNetwork.current?.let { result.put("lan_address", it.local.hostAddress) }
             MultiplayerDirectNetwork.current?.let {
                 result.put("direct_network", JSONObject().put("name", it.name).put("address", it.route.owner.hostAddress))
             }

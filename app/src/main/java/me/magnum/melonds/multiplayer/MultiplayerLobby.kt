@@ -631,7 +631,6 @@ private fun DetailsOverlay(info: MultiplayerRoom.Info?, onDismiss: () -> Unit) {
             }
         }
         if (info?.code?.isNotEmpty() == true) CredentialRow(stringResource(R.string.mp_code_label), info.code, code = true)
-        if (info?.direct == false) CredentialRow(stringResource(R.string.mp_lan_title), info.address + ":" + info.port)
         if (info?.network?.isNotEmpty() == true) CredentialRow(stringResource(R.string.mp_network), info.network)
         MenuTile(onDismiss, Modifier.fillMaxWidth().heightIn(min = 48.dp).focusRequester(focus)) {
             TileTitle(stringResource(R.string.mp_back_room), Modifier.weight(1f))
