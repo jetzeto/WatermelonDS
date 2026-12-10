@@ -1,0 +1,72 @@
+name: Watermelon DS Connect
+
+on:
+  push:
+    branches: [Develop]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: connect-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install native tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ninja-build xxd
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.0.13004108' 'cmake;3.22.1'
+          rustup toolchain install stable --profile minimal
+          rustup target add --toolchain stable aarch64-linux-android
+      - name: Restore original Connect signing identity
+        env:
+          CONNECT_KEYSTORE: ${{ secrets.CONNECT_DEBUG_KEYSTORE }}
+        run: |
+          set -euo pipefail
+          test -n "$CONNECT_KEYSTORE" || { echo 'CONNECT_DEBUG_KEYSTORE secret is required; refusing to generate a new identity.'; exit 1; }
+          install -d -m 700 "$HOME/.android"
+          printf '%s' "$CONNECT_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+          CERT=$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android | sha256sum | cut -d' ' -f1)
+          test "$CERT" = 7b7393b72fb15a70c957e5911a0169a4dc057bb26657ec27e2b0c71f7861b78e
+      - name: Build restored Connect ARM64 APK
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.0.13004108
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assemblePlayStoreProdDebug -PwiiDsArm64Only=true --max-workers=2 --console=plain
+      - name: Verify and package
+        run: |
+          mkdir -p artifacts
+          cp app/build/outputs/apk/playStoreProd/debug/app-playStore-prod-debug.apk artifacts/WatermelonDS-Connect-arm64.apk
+          python3 .github/scripts/verify-connect.py artifacts/WatermelonDS-Connect-arm64.apk
+          git rev-parse HEAD > artifacts/SOURCE-COMMIT.txt
+          cd artifacts
+          sha256sum WatermelonDS-Connect-arm64.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WatermelonDS-Connect-arm64-${{ github.sha }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Remove runner signing key
+        if: always()
+        run: rm -f "$HOME/.android/debug.keystore"
