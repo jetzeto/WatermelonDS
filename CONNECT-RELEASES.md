@@ -17,6 +17,10 @@ the existing key as the encrypted `CONNECT_DEBUG_KEYSTORE` repository secret;
 its certificate is checked before and after building. A missing/mismatched key
 fails the build instead of silently generating a replacement. Only trusted
 repository writers should run workflows with this signing secret.
+The output APK is explicitly signed with that key after Gradle completes, so
+Gradle's machine-specific debug-keystore defaults cannot change the published
+artifact's identity. The signed output must pass the certificate verifier before
+it is uploaded.
 
 CORINTHIAN's original key remains at `/home/isaac/.android/debug.keystore` with
 a private backup in `/home/isaac/.local/share/watermelonds-signing/`. Preserve

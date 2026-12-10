@@ -57,7 +57,11 @@ jobs:
       - name: Verify and package
         run: |
           mkdir -p artifacts
-          cp app/build/outputs/apk/playStoreProd/debug/app-playStore-prod-debug.apk artifacts/WatermelonDS-Connect-arm64.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+            --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
+            --ks-pass pass:android --key-pass pass:android \
+            --out artifacts/WatermelonDS-Connect-arm64.apk \
+            app/build/outputs/apk/playStoreProd/debug/app-playStore-prod-debug.apk
           python3 .github/scripts/verify-connect.py artifacts/WatermelonDS-Connect-arm64.apk
           git rev-parse HEAD > artifacts/SOURCE-COMMIT.txt
           cd artifacts
