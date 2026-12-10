@@ -48,9 +48,8 @@ jobs:
           CERT=$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android | sha256sum | cut -d' ' -f1)
           test "$CERT" = 7b7393b72fb15a70c957e5911a0169a4dc057bb26657ec27e2b0c71f7861b78e
       - name: Build restored Connect ARM64 APK
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.0.13004108
         run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
           chmod +x gradlew
           ./gradlew :app:assemblePlayStoreProdDebug -PwiiDsArm64Only=true --max-workers=2 --console=plain
       - name: Verify and package
