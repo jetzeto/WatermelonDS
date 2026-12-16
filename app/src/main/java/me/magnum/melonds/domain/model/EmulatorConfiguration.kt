@@ -48,4 +48,5 @@ data class EmulatorConfiguration(
         val pocketWalkerPort: Int = 8081,
         val wiiDsEnabled: Boolean = false,
         val wiiDsPeerIPv4: String = "",
+        val preferOpenSlForLowLatency: Boolean = false,
 )

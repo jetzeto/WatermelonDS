@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import me.magnum.melonds.MelonDSAndroidInterface
 import me.magnum.melonds.MelonEmulator
+import me.magnum.melonds.common.romprocessors.archiveFailureReason
 import me.magnum.melonds.multiplayer.phantom.PhantomPlayer
 import me.magnum.melonds.multiplayer.MultiplayerSession
 import me.magnum.melonds.common.PermissionHandler
@@ -329,7 +330,12 @@ class AndroidEmulatorManager(
 
                 val fileRomDocument = DocumentFile.fromSingleUri(context, rom.uri) ?: return@withContext RomLaunchResult.LaunchFailedRomNotFound
                 val fileRomProcessor = romFileProcessorFactory.getFileRomProcessorForDocument(fileRomDocument)
-                val romUri = fileRomProcessor?.getRealRomUri(rom) ?: return@withContext RomLaunchResult.LaunchFailedRomNotSupported
+                val romUri = try {
+                    fileRomProcessor?.getRealRomUri(rom)
+                } catch (error: java.io.IOException) {
+                    val reason = error.archiveFailureReason(context) ?: throw error
+                    return@withContext RomLaunchResult.LaunchFailedArchive(reason)
+                } ?: return@withContext RomLaunchResult.LaunchFailedRomNotSupported
                 val sram = try {
                     PhantomPlayer.current?.save ?: sramProvider.getSramForRom(rom, saveDirectory)
                 } catch (exception: SramLoadException) {
@@ -812,6 +818,7 @@ class AndroidEmulatorManager(
         val configuration = source.copy(
             rendererConfiguration = MultiplayerSession.configureRenderer(originalConfiguration.rendererConfiguration),
             lowLatencyEnabled = originalConfiguration.lowLatencyEnabled && !MultiplayerSession.active,
+            preferOpenSlForLowLatency = emulatorSession.prefersAuxiliaryPanelAudio(),
         )
         if (configuration.micSource == MicSource.DEVICE) {
             if (!permissionHandler.checkPermission(android.Manifest.permission.RECORD_AUDIO)) {

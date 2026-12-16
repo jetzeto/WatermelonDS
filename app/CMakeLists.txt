@@ -12,6 +12,7 @@ set(CMAKE_JOB_POOL_LINK wiids_link)
 
 add_compile_definitions(MELONDS_GL_HEADER=<GLES3/gl32.h>)
 add_compile_definitions(EGL_EGLEXT_PROTOTYPES)
+
 if (MELONDS_ANDROID_DEBUG_BUILD)
     add_compile_definitions(MELONDS_ANDROID_DEBUG_BUILD=1)
     # Keep the installable debug experiment fast enough for real-time wireless.
@@ -25,6 +26,8 @@ else()
 endif()
 
 option(MELONDS_ENABLE_ADRENOTOOLS "Enable libadrenotools custom Adreno Vulkan driver support" OFF)
+
+include(archive-native.cmake)
 
 set(BUILD_QT_SDL OFF)
 set(ENABLE_GDBSTUB OFF)
